@@ -1,0 +1,14 @@
+*.asm
+*.lst
+*.rel
+*.rst
+*.sym
+*.map
+*.mem
+*.lk
+*.ihx
+*.hex
+*-backups/
+*.kicad_prl
+fp-info-cache
+*.lck

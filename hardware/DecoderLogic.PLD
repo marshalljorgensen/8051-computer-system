@@ -1,0 +1,37 @@
+Name     DECODER ;
+PartNo   00 ;
+Date     4/24/2026 ;
+Revision 01 ;
+Designer Engineer ;
+Company  UNL ;
+Assembly None ;
+Location  ;
+Device   g16v8a ;
+
+/* *************** INPUT PINS *********************/
+PIN   2 = IO                         ; /*                                 */ 
+PIN   3 = PSEN                         ; /*                                 */ 
+PIN   4 = A14                        ; /*                                 */ 
+PIN   5 = A15
+PIN   6 = WR                        ; /*                                 */ 
+
+
+/* *************** OUTPUT PINS *********************/
+PIN    19 =  CS_ROM1                       ; /*                                 */ 
+PIN    18 =  CS_ROM2                       ; /*                                 */ 
+PIN    17 =  CS_RAM1                      ; /*                                 */ 
+PIN    16 =  CS_RAM2                       ; /*                                 */ 
+PIN    15 =  CS_RTC                       ; /*                                 */ 
+PIN    14 =  CS_LCD                   ; /*                                 */ 
+PIN    13 =  CS_7SEG                         ; /*                                 */ 
+ 
+!CS_ROM1 = !A15 & !PSEN;
+!CS_ROM2 = A15 & !PSEN;
+!CS_RAM1 = !IO & !A15 & PSEN;
+!CS_RAM2 = !IO & A15 & PSEN;
+!CS_LCD  = IO & !A15 & A14 & PSEN;
+!CS_RTC  = IO & !A15 & !A14 & PSEN;
+CS_7SEG = IO & !A14 & A15 & PSEN & !WR;
+
+
+
