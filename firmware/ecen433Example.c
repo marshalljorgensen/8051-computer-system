@@ -12,26 +12,10 @@ uint8_t transmit = 0;
 
 void uart_init(void)
 {
-    // SCON = 0x50;
-    // TMOD &= 0x0F;
-    // TMOD |= 0x20;
-    // PCON &= ~(1u<<7);
-    // TH1 = 0xF3;
-    // TL1 = 0xF3;
-    // TR1 = 1;
     TI = 1;
     ES = 1;
     EA = 1;
 }
-
-// void ISR_receive(void) __interrupt (4){
-//     if (RI){
-//         received_byte = SBUF;
-//         RI = 0;
-//         received_flag = 1;
-//     }
-//     if(TI) TI = 0;
-// }
 
 void ISR_serial(void) __interrupt (4){
     if (RI == 1){
@@ -76,7 +60,6 @@ void SevenSeg(uint8_t key){
 	return;
 }
 
-
 void SevenSegInit(void){
 	setCursor(0,0);
 	LCD_string_write("Seven Segment Test");
@@ -90,21 +73,6 @@ void SevenSegInit(void){
 	fillScreen();
 	return;
 }
-
-// void rtcInit()
-// {
-// 	uint8_t mon_ctrl = __MON_E32K_SET__ | 0x04;
-// 	uint8_t ctrl_a =  __CTRLA_PAB_SET__;
-// 	uint8_t ctrl_b = (__CTRLB_TE_SET__ | __CTRLB_BME_SET__);
-// 	iowrite8((uint8_t __xdata *)(__RTC_CTRL_A_REG__), ctrl_a); //no interrupt operation
-// 	iowrite8((uint8_t __xdata *)(__RTC_CTRL_B_REG__), ctrl_b);
-// 	iowrite8((uint8_t __xdata *)(__RTC_MONTH_REG__), mon_ctrl);
-// 	iowrite8((uint8_t __xdata *)(__RTC_YEAR_REG__), 0x26); //Set year to 26 (we haven't set century, but you can the same way!
-// 	iowrite8((uint8_t __xdata *)(__RTC_DATE_REG__), 0x27); //Set date to 21 (for march 21st)
-// 	iowrite8((uint8_t __xdata *)(__RTC_HOURS_REG__), 0x16); //Hours is 00-23 so 12 is 12PM
-// 	iowrite8((uint8_t __xdata *)(__RTC_MINUTES_REG__), 0x02); //Minutes 0-59
-// 	iowrite8((uint8_t __xdata *)(__RTC_SECONDS_REG__), 0x00);
-// }
 
 uint8_t rtcBcdToAscii(uint8_t bcd)
 {
@@ -129,7 +97,7 @@ void rtcRegToLCD(uint8_t __xdata * reg, uint8_t mask)
 {
 	uint8_t rtcTemp,rtcCurrent;
 	rtcCurrent = ioread8(reg);
-	rtcCurrent = rtcCurrent & mask;	
+	rtcCurrent = rtcCurrent & mask;
 	rtcTemp = rtcCurrent >> 4;
 	*printval = rtcBcdToAscii(rtcTemp);
 	writeChar(*printval);
@@ -217,7 +185,6 @@ uint8_t keyDetect(void)
                 SevenSeg(decode);
             return decode;
         }
-
     } while (colloc == 0xF0);
     KEYPAD_PORT = 0x0F;
     rowloc = KEYPAD_PORT & 0x0F;
@@ -327,7 +294,6 @@ void freeType() {
 		count++;
 	}
 	*exitFlag = 0;
-	
 }
 uint8_t keyGet(void)
 {
@@ -342,8 +308,6 @@ uint8_t KeyDetectHex8(void)
 {
     uint8_t value = 0;
     uint8_t d;
-
-
 
     for(uint8_t i = 0; i < 2; i++)
     {
@@ -371,513 +335,7 @@ uint16_t KeyDetectHex16(void)
     }
     return value;
 }
-void ramcheck(){
-	uint8_t inv;
-	volatile __xdata uint8_t *xdata_pointer;
-	IOM = MEM;
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Enter RAM Check Value:\n");
-    uint8_t val = KeyDetectHex8();
-    inv = (uint8_t)~val;
 
-	fillScreen();
-	setCursor(0, 0);
-	LCD_string_write("RAM Check...");
-
-    for (ramops->source = 0x0000u; ; ramops->source++)
-    {
-		xdata_pointer = (volatile __xdata uint8_t *)ramops->source;
-		*xdata_pointer = val;
-		delay(.1);
-        if (*xdata_pointer != val) {
-			fillScreen();
-			setCursor(0, 0);
-			LCD_string_write("Ram Check Fail\nAddress: "); 
-            LCD_hex16(ramops->source);
-			delay(20);
-			return;
-		    }
-        *xdata_pointer = inv;
-		delay(.1);
-        if (*xdata_pointer != inv) {
-			fillScreen();
-			setCursor(0, 0);
-			LCD_string_write("Ram Check Fail\nAddress: "); 
-            LCD_hex16(ramops->source);
-			delay(20);
-			return;
-		    }
-
-        if (ramops->source >= 0xFFFFu) break;
-    }
-	fillScreen();
-	setCursor(0, 0);
-	LCD_string_write("RAM Check Passed!\n");
-	LCD_string_write("To Exit, Press Key");
-    setTextSize(2);
-	keyDetectTranslate();
-    return;
-}
-static void memDump(void){
-    uint16_t i = 0;
-    ramops->data = 0;
-	uint8_t d = 0;
-    uint16_t pageOffset = 0;
-    uint8_t ui = 0;
-
-	fillScreen();
-	setCursor(0, 0);
-	LCD_string_write("Memory Dump Size Options:\n");
-	LCD_string_write("1. Byte\n");
-	LCD_string_write("2. Word\n");
-	LCD_string_write("3. Double Word\n");
-	while(d == 0)
-	{
-		d = keyDetect();
-	}
-	switch (d)
-	{
-            case 1:{
-
-            uint16_t i = 0;
-            uint16_t pageOffset = 0;
-            uint8_t ui = 0;
-            uint8_t p;
-
-            fillScreen();
-            setCursor(0,0);
-            LCD_string_write("Byte Dump\nStart Address:\n");
-            ramops->source = KeyDetectHex16();
-
-            fillScreen();
-            setCursor(0,0);
-            LCD_string_write("Dump Size:\n");
-            ramops->size = KeyDetectHex16();
-
-            while (1) {
-
-                fillScreen();
-                setCursor(0,0);
-                setTextSize(2);
-
-                LCD_string_write("Start Address:\n");
-                LCD_hex16(ramops->source + pageOffset);
-                LCD_string_write("\n");
-
-                ui = 0;
-                for(i = pageOffset; i < ramops->size; i++){
-
-                    uint8_t data = memread8((volatile uint8_t __xdata *)(ramops->source + i));
-
-                    LCD_string_write("A: ");
-                    LCD_hex16(ramops->source + i);
-                    LCD_string_write(" D: ");
-                    LCD_hex8(data);
-                    LCD_string_write("\n");
-
-                    ui++;
-
-                    if (ui == 8) break;  
-                }
-
-                LCD_string_write("\n");
-
-                uint8_t hasPrev = (pageOffset >= 8);
-                uint8_t hasNext = (pageOffset + 8 < ramops->size);
-
-                if (hasPrev) LCD_string_write("0:Prev ");
-                LCD_string_write("E:Exit ");
-                if (hasNext) LCD_string_write("1:Next");
-
-                p = keyDetect();
-
-                switch(p) {
-                    case 0x0E:
-                        return;
-
-                    case 0x01:
-                        if (hasNext) pageOffset += 8;
-                        break;
-
-                    case 0x00:
-                        if (hasPrev) pageOffset -= 8;
-                        break;
-
-                    default:
-                        break; // ignore noise, don't block loop
-                    }
-
-        }}
-            case 2:{
-                uint16_t i = 0;
-                uint16_t pageOffset = 0;
-                uint8_t ui = 0;
-                uint8_t p;
-                fillScreen();
-                setCursor(0,0);
-                LCD_string_write("Word Dump\nStart Address:\n");
-                ramops->source = KeyDetectHex16();
-                fillScreen();
-                setCursor(0,0);
-                LCD_string_write("Dump Size (bytes):\n");
-                ramops->size = KeyDetectHex16();
-                while (1) {
-                    fillScreen();
-                    setCursor(0,0);
-                    setTextSize(2);
-                    LCD_string_write("Start Address:\n");
-                    LCD_hex16(ramops->source + pageOffset);
-                    LCD_string_write("\n");
-                    ui = 0;
-                    for(i = pageOffset; i < ramops->size; i += 2){
-                        uint16_t data =
-                            ((uint16_t)memread8((volatile uint8_t __xdata *)(ramops->source + i))) |
-                            ((uint16_t)memread8((volatile uint8_t __xdata *)(ramops->source + i + 1)) << 8);
-                        LCD_string_write("A: ");
-                        LCD_hex16(ramops->source + i);
-                        LCD_string_write(" D: ");
-                        LCD_hex16(data);
-                        LCD_string_write("\n");
-                        ui++;
-                    if (ui == 8) break;
-                    }
-                    LCD_string_write("\n");
-                    uint8_t hasPrev = (pageOffset >= 16);
-                    uint8_t hasNext = (pageOffset + 16 < ramops->size);
-                    if (hasPrev) LCD_string_write("0:Prev ");
-                    LCD_string_write("E:Exit ");
-                    if (hasNext) LCD_string_write("1:Next");
-                    p = keyDetect();
-                    switch(p) {
-                        case 0x0E:
-                            return;
-                        case 0x01:
-                            if (hasNext) pageOffset += 16;
-                            break;
-                        case 0x00:
-                            if (hasPrev) pageOffset -= 16;
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
-            case 3:{
-                uint16_t i = 0;
-                uint16_t pageOffset = 0;
-                uint8_t ui = 0;
-                uint8_t p;
-                fillScreen();
-                setCursor(0,0);
-                setTextSize(3);
-                LCD_string_write("Double Word Dump\nStart Address:\n");
-                setTextSize(2);
-                ramops->source = KeyDetectHex16();
-                fillScreen();
-                setCursor(0,0);
-                LCD_string_write("Dump Size (bytes):\n");
-                ramops->size = KeyDetectHex16();
-                while (1) {
-                    fillScreen();
-                    setCursor(0,0);
-                    setTextSize(2);
-                    LCD_string_write("Start Address:\n");
-                    LCD_hex16(ramops->source + pageOffset);
-                    LCD_string_write("\n");
-                    ui = 0;
-                    for(i = pageOffset; i < ramops->size; i += 4){
-                        uint32_t data =
-                            ((uint32_t)memread8((volatile uint8_t __xdata *)(ramops->source + i))) |
-                            ((uint32_t)memread8((volatile uint8_t __xdata *)(ramops->source + i + 1)) << 8)  |
-                            ((uint32_t)memread8((volatile uint8_t __xdata *)(ramops->source + i + 2)) << 16) |
-                            ((uint32_t)memread8((volatile uint8_t __xdata *)(ramops->source + i + 3)) << 24);
-                        LCD_string_write("A: ");
-                        LCD_hex16(ramops->source + i);
-                        LCD_string_write(" D: ");
-                        LCD_hex16((uint16_t)(data >> 16));
-                        LCD_hex16((uint16_t)(data & 0xFFFF));
-                        LCD_string_write("\n");
-                        ui++;
-                        if (ui == 8) break;
-                    }
-                    LCD_string_write("\n");
-                    uint8_t hasPrev = (pageOffset >= 32);
-                    uint8_t hasNext = (pageOffset + 32 < ramops->size);
-                    if (hasPrev) LCD_string_write("0:Prev ");
-                    LCD_string_write("E:Exit ");
-                    if (hasNext) LCD_string_write("1:Next");
-                    p = keyDetect();
-                    switch(p) {
-                        case 0x0E:
-                            return;
-                        case 0x01:
-                            if (hasNext) pageOffset += 32;
-                            break;
-                        case 0x00:
-                            if (hasPrev) pageOffset -= 32;
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }}}
-static void memMove(void)
-{
-    uint16_t i;
-    uint8_t b;
-
-    // Get source
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Source:\n");
-    ramops->source = KeyDetectHex16();
-
-    // Get destination
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Destination:\n");
-    ramops->dest = KeyDetectHex16();
-
-    // Get size
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Size:\n");
-    ramops->size = KeyDetectHex16();
-
-    // Validate size
-    if (ramops->size == 0)
-    {
-        fillScreen();
-        setCursor(0, 0);
-        LCD_string_write("Size cannot be 0");
-        keyDetectTranslate();
-        return;
-    }
-
-    uint16_t lastSource = (uint16_t)ramops->source + ramops->size - 1;
-    uint16_t lastDest   = (uint16_t)ramops->dest + ramops->size - 1;
-
-    // Status
-    fillScreen();
-    setCursor(0, 0);
-    LCD_string_write("Moving...\n");
-
-    // Overlap handling (VERY IMPORTANT — you kept this, good)
-    if (ramops->dest > ramops->source && ramops->dest < (ramops->source + ramops->size))
-    {
-        // copy backwards
-        for (i = ramops->size; i > 0; i--)
-        {
-            b = memread8((volatile uint8_t __xdata *)(ramops->source + (i - 1)));
-            memwrite8((volatile uint8_t __xdata *)(ramops->dest + (i - 1)), b);
-        }
-    }
-    else
-    {
-        for (i = 0; i < ramops->size; i++)
-        {
-            b = memread8((volatile uint8_t __xdata *)(ramops->source + i));
-            memwrite8((volatile uint8_t __xdata *)(ramops->dest + i), b);
-        }
-    }
-
-    // Done
-    fillScreen();
-    setCursor(0, 0);
-    LCD_string_write("Move Done\n");
-    LCD_string_write("Press key...");
-    keyDetectTranslate();
-}
-static void memEdit(void)
-{
-    uint8_t b, newVal, hi, lo;
-    uint8_t d;
-
-    // Get address
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Address\n");
-    ramops->source = KeyDetectHex16();
-
-    while (1)
-    {
-        // Read current value
-        b = memread8((volatile uint8_t __xdata *)ramops->source);
-
-        fillScreen();
-        setCursor(0,0);
-        LCD_string_write("Address: ");
-        LCD_hex16(ramops->source);
-
-        LCD_string_write("\nData: ");
-        LCD_hex8(b);
-
-        LCD_string_write("\nNew Value: ");
-
-        while (1)
-        {
-            d = keyGet();
-
-            if (d < 16)
-            {
-                hi = d & 0x0F;
-                writeChar(ascconvert[d]);
-                break;
-            }
-        }
-
-        while (1)
-        {
-            d = keyGet();
-
-            if (d < 16)
-            {
-                lo = d & 0x0F;
-                writeChar(ascconvert[d]);
-                break;
-            }
-        }
-
-        // Combine
-        newVal = (hi << 4) | lo;
-
-        // Write to memory
-        memwrite8((volatile uint8_t __xdata *)ramops->source, newVal);
-
-        // Confirmation
-        LCD_string_write("\nSaved!\n0: Next Address\nE: Exit");
-
-        // Wait for next action
-        while (1)
-        {
-            d = keyGet();
-
-            if (d == 0x0E) return;   // Exit
-
-            if (d == 0x00)           // '0' key → next address
-            {
-                if (ramops->source == 0xFFFF)
-                {
-                    fillScreen();
-                    setCursor(0,0);
-                    LCD_string_write("At top address");
-                    keyDetectTranslate();
-                    return;
-                }
-
-                ramops->source++;
-                break;
-            }
-        }
-    }
-}
-static void memFind(void)
-{
-    uint16_t start;
-    uint16_t i;
-    uint8_t value;
-    uint16_t pageOffset = 0;
-    uint16_t matchCount = 0;
-    uint8_t p;
-
-    // --- Inputs ---
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Start Address:\n");
-    start = KeyDetectHex16();
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Size:\n");
-    ramops->size = KeyDetectHex16();
-    fillScreen();
-    setCursor(0,0);
-    LCD_string_write("Value:\n");
-    value = KeyDetectHex8();
-    if (ramops->size == 0) return;
-
-    // --- Range check ---
-    if (start + ramops->size < start)
-    {
-        fillScreen();
-        setCursor(0,0);
-        setTextSize(2);
-        LCD_string_write("Range overflow");
-        keyDetect();
-        return;
-    }
-
-    // ---------- First Pass: Count ----------
-    fillScreen();
-    setCursor(0,0);
-    setTextSize(2);
-    LCD_string_write("Searching...\n");
-    for (i = 0; i < ramops->size; i++)
-    {
-        if (memread8((volatile uint8_t __xdata *)(start + i)) == value)
-            matchCount++;
-    }
-    if (matchCount == 0)
-    {
-        fillScreen();
-        setCursor(0,0);
-        setTextSize(2);
-        LCD_string_write("Not Found");
-        keyDetect();
-        return;
-    }
-
-    // ---------- Paging ----------
-    while (1)
-    {
-        fillScreen();
-        setCursor(0,0);
-        setTextSize(2);
-        LCD_string_write("Found: ");
-        LCD_hex16(matchCount);
-        LCD_string_write("\n");
-
-        uint8_t ui = 0;
-        uint16_t matchIndex = 0;
-        for (i = 0; i < ramops->size; i++)
-        {
-            if (memread8((volatile uint8_t __xdata *)(start + i)) == value)
-            {
-                if (matchIndex >= pageOffset)
-                {
-                    LCD_string_write("A: ");
-                    LCD_hex16(start + i);
-                    LCD_string_write("\n");
-                    ui++;
-                    if (ui == 8) break;
-                }
-                matchIndex++;
-            }
-        }
-
-        LCD_string_write("\n");
-        uint8_t hasPrev = (pageOffset >= 8);
-        uint8_t hasNext = (pageOffset + 8 < matchCount);
-        if (hasPrev) LCD_string_write("0:Prev ");
-        LCD_string_write("E:Exit ");
-        if (hasNext) LCD_string_write("1:Next");
-
-        p = keyDetect();
-        switch(p)
-        {
-            case 0x0E:
-                return;
-            case 0x01:
-                if (hasNext) pageOffset += 8;
-                break;
-            case 0x00:
-                if (hasPrev) pageOffset -= 8;
-                break;
-            default:
-                break;
-        }
-    }
-}
 static void memCount(void)
 {
     uint16_t start;
@@ -1011,7 +469,7 @@ static void Window(){
         transmit = transmit & 0x7F;
     }
     else if (databits != 8){fillScreen(); setCursor(0,0); LCD_string_write("Error!"); delay(500); return;}
-    
+
     ACC = transmit;
     parity_temp = P;
     if (Par == 1){
@@ -1155,6 +613,116 @@ static void UART(void){
             break;
     }
 }
+
+#define CAM_GAP_LIMIT 30000u
+
+static void camUartInit(void)
+{
+    ES = 0;
+    SCON   = 0x50;
+    T2MOD  = 0x00;
+    RCAP2H = 0xFF;
+    RCAP2L = 0xD9;
+    TH2    = 0xFF;
+    TL2    = 0xD9;
+    T2CON  = 0x34;
+    RI     = 0;
+    rflag  = 0;
+    ES = 1;
+}
+
+static uint8_t camGetByte(uint8_t *c)
+{
+    uint16_t count = 0;
+    while (!rflag) {
+        if (++count >= CAM_GAP_LIMIT) return 0;
+    }
+    ES = 0;
+    *c = received_byte;
+    rflag = 0;
+    ES = 1;
+    return 1;
+}
+
+static uint8_t camKeyPressed(void)
+{
+    KEYPAD_PORT = 0xF0;
+    return (KEYPAD_PORT & 0xF0) != 0xF0;
+}
+
+static void camWaitScreen(void)
+{
+    fillScreen();
+    setCursor(0,0);
+    setTextSize(2);
+    LCD_string_write("Camera: waiting\nPress any key to exit\n");
+}
+
+static uint8_t camDrawImage(void)
+{
+    uint8_t  tx, ty, x, y, hi, lo;
+    uint16_t sx, sy;
+
+    for (ty = 0; ty < 15; ty++) {
+        for (tx = 0; tx < 10; tx++) {
+            for (y = 0; y < 8; y++) {
+                for (x = 0; x < 16; x++) {
+                    if (!camGetByte(&hi)) return 0;
+                    if (!camGetByte(&lo)) return 0;
+
+                    sx = ((uint16_t)tx * 16 + x) * 2;
+                    sy = ((uint16_t)ty * 8  + y) * 2;
+
+                    setAddress(sx, sy, sx + 1, sy + 1);
+                    lcdWrite8Reg(ILI9341_MEMORYWRITE);
+                    lcdWrite8Data(hi); lcdWrite8Data(lo);
+                    lcdWrite8Data(hi); lcdWrite8Data(lo);
+                    lcdWrite8Data(hi); lcdWrite8Data(lo);
+                    lcdWrite8Data(hi); lcdWrite8Data(lo);
+                }
+            }
+        }
+    }
+    return 1;
+}
+
+static uint8_t camWaitHeader(void)
+{
+    uint8_t state = 0, c;
+
+    while (1) {
+        if (rflag) {
+            ES = 0;
+            c = received_byte;
+            rflag = 0;
+            ES = 1;
+
+            if (c == 'I')                      state = 1;
+            else if (state == 1 && c == 'M')   state = 2;
+            else if (state == 2 && c == 'G')   return 1;
+            else                               state = 0;
+        } else if (camKeyPressed()) {
+            while (camKeyPressed());
+            return 0;
+        }
+    }
+}
+
+static void Camera(void)
+{
+    setRotation(3);
+    setTextColor(CYAN, BLACK);
+    camUartInit();
+    camWaitScreen();
+
+    while (1) {
+        if (!camWaitHeader()) return;
+        if (!camDrawImage()) {
+            camWaitScreen();
+        }
+    }
+}
+
 void Menu(){
 	fillScreen();
 	setCursor(0,0);
@@ -1169,6 +737,7 @@ void Menu(){
 	LCD_string_write("6. Memory Find\n");
 	LCD_string_write("7. Memory Count\n");
 	LCD_string_write("8. UART\n");
+	LCD_string_write("9. Camera\n");
 	uint8_t d = 0;
 	while(d == 0)
 	{
@@ -1180,19 +749,19 @@ void Menu(){
 			freeType();
 			break;
 		case 2:
-			ramcheck();
+
 			break;
 		case 3:
-			memDump();
+
 			break;
 		case 4:
-			memMove();
+
 			break;
 		case 5:
-			memEdit();
+
 			break;
 		case 6:
-			memFind();
+
 			break;
 		case 7:
 			memCount();
@@ -1200,13 +769,13 @@ void Menu(){
 		case 8:
 			UART();
 			break;
+		case 9:
+			Camera();
+			break;
 		default:
 			break;
 	}
 }
-
-
-
 
 void main (void) {
     uart_init();
