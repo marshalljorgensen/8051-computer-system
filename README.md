@@ -24,7 +24,7 @@ Written in C and compiled with SDCC. Addresses and data are entered in hex on th
 
 ## Camera mode
 
-This board is the receiving end of my [STM32 wireless imaging system](https://github.com/mjorg526/stm32-wireless-imaging-system). An ESP-01S module receives the image over Wi-Fi and passes it to the 8051 over UART at 19200 baud. The 8051 waits for an `IMG` header, reads a 160 x 120 RGB565 image in 16 x 8 tiles, and draws it at 2x to fill the 320 x 240 LCD. The ESP-01S firmware was provided to me, so it isn't included.
+This board is the receiving end of my [STM32 wireless imaging system](https://github.com/marshalljorgensen/stm32-wireless-imaging-system). An ESP-01S module receives the image over Wi-Fi and passes it to the 8051 over UART at 19200 baud. The 8051 waits for an `IMG` header, reads a 160 x 120 RGB565 image in 16 x 8 tiles, and draws it at 2x to fill the 320 x 240 LCD. The ESP-01S firmware was provided to me, so it isn't included.
 
 ## Hardware
 
