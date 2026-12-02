@@ -1,6 +1,6 @@
 # 8051 Computer System
 
-An 8051-based computer I designed and built for ECEN 433 (Microprocessor System Design) at UNL, Spring 2026. It has external RAM and ROM, an LCD, a seven-segment display, a real-time clock, a keypad, and an ESP8266 so the keypad can also be used from a phone.
+An 8051-based computer I designed and built for ECEN 333 at UNL, Spring 2026. It has external RAM and ROM, an LCD, a seven-segment display, a real-time clock, a keypad, and an ESP8266 so the keypad can also be used from a phone.
 
 <p align="center"><img src="images/board.jpg" width="700" alt="8051 computer board"></p>
 
