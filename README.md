@@ -8,6 +8,7 @@ An 8051-based computer I designed and built for ECEN 333 at UNL, Spring 2026. It
 
 Written in C and compiled with SDCC. Addresses and data are entered in hex on the 4x4 keypad, with the * and # keys relabeled as F and E. From the menu you can:
 
+- type freely on the LCD from the keypad
 - dump a block of memory
 - edit memory one byte at a time
 - move a block of memory
@@ -19,7 +20,7 @@ Written in C and compiled with SDCC. Addresses and data are entered in hex on th
 
 | Menu | RAM check |
 |---|---|
-| ![Menu](images/monitor_menu.jpeg) | ![RAM check](images/ram_check.jpeg) |
+| ![Menu](images/monitor_menu.jpg) | ![RAM check](images/ram_check.jpeg) |
 
 ## Camera mode
 
